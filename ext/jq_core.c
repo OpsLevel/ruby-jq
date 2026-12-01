@@ -154,6 +154,10 @@ static VALUE rb_jq_update(VALUE self, VALUE buf, VALUE v_is_partial) {
   Data_Get_Struct(self, struct jq_container, p);
   Check_Type(buf, T_STRING);
 
+  if (p->closed) {
+    rb_raise(rb_eJQ_Error, "closed");
+  }
+
   if (!p->parser) {
     p->parser = jv_parser_new(0);
   }

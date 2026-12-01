@@ -334,4 +334,11 @@ describe JQ do
       GC.start
     end.to raise_error(JQ::Error, /syntax error/)
   end
+
+  specify 'update after close raises instead of crashing' do
+    core = JQ::Core.new('.')
+    core.close
+
+    expect { core.update('1', false) { nil } }.to raise_error(JQ::Error, 'closed')
+  end
 end
