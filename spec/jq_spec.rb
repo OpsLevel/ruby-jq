@@ -313,4 +313,25 @@ describe JQ do
       end
     end.to raise_error(ZeroDivisionError)
   end
+
+  specify 'unclosed and partially fed programs are freed by GC' do
+    10.times do
+      JQ::Core.new('.[]')
+      JQ::Core.new('.').update('{"a":', true) { nil }
+    end
+    GC.start
+
+    core = JQ::Core.new('.')
+    core.update('[1,', true) { nil }
+    core.close
+    core.close
+  end
+
+  specify 'compile error message survives GC' do
+    expect do
+      JQ::Core.new('.[')
+    ensure
+      GC.start
+    end.to raise_error(JQ::Error, /syntax error/)
+  end
 end

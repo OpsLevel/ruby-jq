@@ -20,7 +20,19 @@ static void jq_err_cb(void *data, jv msg) {
   jv_free(msg);
 }
 
+static void rb_jq_mark(struct jq_container *p) {
+  rb_gc_mark(p->errmsg);
+}
+
 static void rb_jq_free(struct jq_container *p) {
+  if (p->parser) {
+    jv_parser_free(p->parser);
+  }
+
+  if (!p->closed) {
+    jq_teardown(&p->jq);
+  }
+
   xfree(p);
 }
 
@@ -31,7 +43,7 @@ static VALUE rb_jq_alloc(VALUE klass) {
   p->parser = NULL;
   p->closed = 1;
   p->errmsg = Qnil;
-  return Data_Wrap_Struct(klass, 0, rb_jq_free, p);
+  return Data_Wrap_Struct(klass, rb_jq_mark, rb_jq_free, p);
 }
 
 static VALUE rb_jq_initialize(VALUE self, VALUE program) {
@@ -73,10 +85,14 @@ static VALUE rb_jq_close(VALUE self) {
   struct jq_container *p;
   Data_Get_Struct(self, struct jq_container, p);
 
+  if (p->parser) {
+    jv_parser_free(p->parser);
+    p->parser = NULL;
+  }
+
   if (!p->closed) {
     jq_teardown(&p->jq);
     p->jq = NULL;
-    p->parser = NULL;
     p->closed = 1;
     p->errmsg = Qnil;
   }
